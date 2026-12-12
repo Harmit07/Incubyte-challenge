@@ -18,7 +18,11 @@ export function createApp(): Express {
   app.use(helmet());
   app.use(
     cors({
-      origin: env.corsOrigin,
+      origin: process.env.CORS_ORIGIN
+        ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
+        : process.env.VERCEL
+          ? true
+          : env.corsOrigin,
       credentials: true,
     })
   );

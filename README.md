@@ -99,6 +99,20 @@ npm --prefix frontend run test:coverage
 ```
 See [TEST_REPORT.md](./TEST_REPORT.md) for the full test and coverage summary (71/71 passing tests across 16 test files).
 
+### 4. Deploying to Vercel (PostgreSQL)
+While local development and tests run on SQLite (`backend/prisma/schema.prisma`), production deployment on Vercel uses PostgreSQL via [backend/prisma/schema.prod.prisma](backend/prisma/schema.prod.prisma), [api/index.js](api/index.js), and [vercel.json](vercel.json):
+1. Push the PostgreSQL schema & seed once from `backend/`:
+   ```bash
+   DATABASE_URL="<YOUR_POSTGRES_URL>" npx prisma db push --schema=prisma/schema.prod.prisma
+   DATABASE_URL="<YOUR_POSTGRES_URL>" npx prisma generate --schema=prisma/schema.prod.prisma
+   DATABASE_URL="<YOUR_POSTGRES_URL>" npx tsx prisma/seed.ts
+   ```
+2. Import the repository on Vercel (Framework Preset: **Other**, Root Directory: `.`) and configure:
+   * `DATABASE_URL` = `<YOUR_POSTGRES_URL>`
+   * `JWT_SECRET` = `<STRONG_RANDOM_SECRET>`
+   * `JWT_EXPIRES_IN` = `1d`
+   * `NODE_ENV` = `production`
+
 ---
 
 ## Application Screenshots

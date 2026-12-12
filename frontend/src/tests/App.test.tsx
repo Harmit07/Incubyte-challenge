@@ -2,9 +2,11 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import App from '../App';
 
-describe('App Smoke Test', () => {
-  it('renders the application title', () => {
+describe('App Routing & Auth Shell', () => {
+  it('redirects unauthenticated visitors to the Sign in page', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { name: /stagepass/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /sign in to stagepass/i })
+    ).toBeInTheDocument();
   });
 });

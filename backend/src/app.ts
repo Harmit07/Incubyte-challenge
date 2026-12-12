@@ -3,6 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env';
 import { prisma } from './config/prisma';
+import { errorHandler } from './middleware/error.middleware';
+import { createAuthRouter } from './routes/auth.routes';
 
 /**
  * Creates and configures the Express application instance.
@@ -28,6 +30,10 @@ export function createApp(): Express {
       res.status(503).json({ status: 'error', database: 'disconnected' });
     }
   });
+
+  app.use('/api/auth', createAuthRouter());
+
+  app.use(errorHandler);
 
   return app;
 }

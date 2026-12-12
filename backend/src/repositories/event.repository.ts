@@ -16,6 +16,7 @@ export interface IEventRepository {
   search(query: SearchEventsQuery): Promise<EventRecord[]>;
   update(id: string, data: UpdateEventInput): Promise<EventRecord>;
   delete(id: string): Promise<void>;
+  addSeats(id: string, seats: number): Promise<EventRecord>;
 }
 
 function buildSearchWhere(query: SearchEventsQuery): Prisma.EventWhereInput {
@@ -96,5 +97,14 @@ export class PrismaEventRepository implements IEventRepository {
 
   async delete(id: string): Promise<void> {
     await prisma.event.delete({ where: { id } });
+  }
+
+  async addSeats(id: string, seats: number): Promise<EventRecord> {
+    return prisma.event.update({
+      where: { id },
+      data: {
+        seatsAvailable: { increment: seats },
+      },
+    });
   }
 }

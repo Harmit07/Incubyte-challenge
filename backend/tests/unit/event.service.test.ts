@@ -32,6 +32,7 @@ describe('EventService (Unit)', () => {
       search: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
+      addSeats: vi.fn(),
     };
     eventService = new EventService(eventRepo);
   });

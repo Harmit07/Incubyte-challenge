@@ -5,6 +5,7 @@ import { env } from './config/env';
 import { prisma } from './config/prisma';
 import { errorHandler } from './middleware/error.middleware';
 import { createAuthRouter } from './routes/auth.routes';
+import { createEventRouter } from './routes/event.routes';
 
 /**
  * Creates and configures the Express application instance.
@@ -32,6 +33,7 @@ export function createApp(): Express {
   });
 
   app.use('/api/auth', createAuthRouter());
+  app.use('/api/events', createEventRouter());
 
   app.use(errorHandler);
 

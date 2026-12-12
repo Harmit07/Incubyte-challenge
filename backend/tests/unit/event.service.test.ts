@@ -115,4 +115,21 @@ describe('EventService (Unit)', () => {
       NotFoundError
     );
   });
+
+  it('throws BadRequestError when minPrice exceeds maxPrice in search', async () => {
+    const { BadRequestError } = await import('../../src/errors/app-error');
+    await expect(
+      eventService.searchEvents({ minPrice: 200, maxPrice: 50 })
+    ).rejects.toBeInstanceOf(BadRequestError);
+  });
+
+  it('throws BadRequestError when startDate is after endDate in search', async () => {
+    const { BadRequestError } = await import('../../src/errors/app-error');
+    await expect(
+      eventService.searchEvents({
+        startDate: new Date('2027-05-10T00:00:00Z'),
+        endDate: new Date('2027-05-01T00:00:00Z'),
+      })
+    ).rejects.toBeInstanceOf(BadRequestError);
+  });
 });

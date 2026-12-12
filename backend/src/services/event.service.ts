@@ -7,6 +7,7 @@ import type {
   EventRecord,
   IEventRepository,
 } from '../repositories/event.repository';
+import { roundCurrency } from '../utils/currency';
 import type {
   CreateEventInput,
   SearchEventsQuery,
@@ -20,16 +21,11 @@ export class EventService {
   constructor(private readonly eventRepository: IEventRepository) {}
 
   async createEvent(input: CreateEventInput): Promise<EventRecord> {
-    const existing = await this.eventRepository.findByEventCode(input.eventCode);
-    if (existing) {
-      throw new ConflictError(
-        `Event code '${input.eventCode}' is already in use`
-      );
-    }
+    await this.assertUniqueEventCode(input.eventCode);
 
     return this.eventRepository.create({
       ...input,
-      ticketPrice: this.roundCurrency(input.ticketPrice),
+      ticketPrice: roundCurrency(input.ticketPrice),
     });
   }
 
@@ -54,26 +50,16 @@ export class EventService {
   }
 
   async updateEvent(id: string, input: UpdateEventInput): Promise<EventRecord> {
-    const existing = await this.eventRepository.findById(id);
-    if (!existing) {
-      throw new NotFoundError('Event not found');
-    }
+    const existing = await this.requireEventExists(id);
 
     if (input.eventCode && input.eventCode !== existing.eventCode) {
-      const codeOwner = await this.eventRepository.findByEventCode(
-        input.eventCode
-      );
-      if (codeOwner && codeOwner.id !== id) {
-        throw new ConflictError(
-          `Event code '${input.eventCode}' is already in use`
-        );
-      }
+      await this.assertUniqueEventCode(input.eventCode, id);
     }
 
     const payload: UpdateEventInput = {
       ...input,
       ...(input.ticketPrice !== undefined
-        ? { ticketPrice: this.roundCurrency(input.ticketPrice) }
+        ? { ticketPrice: roundCurrency(input.ticketPrice) }
         : {}),
     };
 
@@ -81,15 +67,25 @@ export class EventService {
   }
 
   async deleteEvent(id: string): Promise<void> {
+    await this.requireEventExists(id);
+    await this.eventRepository.delete(id);
+  }
+
+  private async requireEventExists(id: string): Promise<EventRecord> {
     const existing = await this.eventRepository.findById(id);
     if (!existing) {
       throw new NotFoundError('Event not found');
     }
-
-    await this.eventRepository.delete(id);
+    return existing;
   }
 
-  private roundCurrency(value: number): number {
-    return Math.round(value * 100) / 100;
+  private async assertUniqueEventCode(
+    eventCode: string,
+    excludeEventId?: string
+  ): Promise<void> {
+    const owner = await this.eventRepository.findByEventCode(eventCode);
+    if (owner && owner.id !== excludeEventId) {
+      throw new ConflictError(`Event code '${eventCode}' is already in use`);
+    }
   }
 }

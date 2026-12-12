@@ -18,6 +18,34 @@ export interface IEventRepository {
   delete(id: string): Promise<void>;
 }
 
+function buildSearchWhere(query: SearchEventsQuery): Prisma.EventWhereInput {
+  const where: Prisma.EventWhereInput = {};
+
+  if (query.name) {
+    where.name = { contains: query.name };
+  }
+
+  if (query.venue) {
+    where.venue = { contains: query.venue };
+  }
+
+  if (query.startDate || query.endDate) {
+    where.dateTime = {
+      ...(query.startDate ? { gte: query.startDate } : {}),
+      ...(query.endDate ? { lte: query.endDate } : {}),
+    };
+  }
+
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    where.ticketPrice = {
+      ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}),
+      ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}),
+    };
+  }
+
+  return where;
+}
+
 /**
  * Prisma-backed repository for Event persistence and search queries.
  */
@@ -44,32 +72,8 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async search(query: SearchEventsQuery): Promise<EventRecord[]> {
-    const where: Prisma.EventWhereInput = {};
-
-    if (query.name) {
-      where.name = { contains: query.name };
-    }
-
-    if (query.venue) {
-      where.venue = { contains: query.venue };
-    }
-
-    if (query.startDate || query.endDate) {
-      where.dateTime = {
-        ...(query.startDate ? { gte: query.startDate } : {}),
-        ...(query.endDate ? { lte: query.endDate } : {}),
-      };
-    }
-
-    if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-      where.ticketPrice = {
-        ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}),
-        ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}),
-      };
-    }
-
     const events = await prisma.event.findMany({
-      where,
+      where: buildSearchWhere(query),
       orderBy: { dateTime: 'asc' },
     });
 

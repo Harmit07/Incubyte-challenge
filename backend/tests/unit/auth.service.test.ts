@@ -89,4 +89,22 @@ describe('AuthService (Unit)', () => {
       })
     ).rejects.toBeInstanceOf(UnauthorizedError);
   });
+
+  it('logs in successfully when email and password match', async () => {
+    const { hashPassword } = await import('../../src/utils/password');
+    const validHash = await hashPassword('CorrectPass123!');
+    vi.mocked(userRepo.findByEmail).mockResolvedValue({
+      ...mockUser,
+      passwordHash: validHash,
+    });
+
+    const result = await authService.login({
+      email: '  ALICE@example.com ',
+      password: 'CorrectPass123!',
+    });
+
+    expect(userRepo.findByEmail).toHaveBeenCalledWith('alice@example.com');
+    expect(result.user.email).toBe('alice@example.com');
+    expect(result.token.split('.')).toHaveLength(3);
+  });
 });

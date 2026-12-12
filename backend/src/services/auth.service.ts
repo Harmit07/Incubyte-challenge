@@ -24,8 +24,8 @@ export class AuthService {
   constructor(private readonly userRepository: IUserRepository) {}
 
   async register(input: RegisterInput): Promise<AuthResponseDto> {
-    const normalizedEmail = input.email.trim().toLowerCase();
-    const existing = await this.userRepository.findByEmail(normalizedEmail);
+    const email = this.normalizeEmail(input.email);
+    const existing = await this.userRepository.findByEmail(email);
 
     if (existing) {
       throw new ConflictError('An account with this email already exists');
@@ -35,7 +35,7 @@ export class AuthService {
     // Self-registration always assigns standard USER role to prevent privilege escalation.
     const createdUser = await this.userRepository.create({
       name: input.name.trim(),
-      email: normalizedEmail,
+      email,
       passwordHash,
       role: 'USER',
     });
@@ -44,19 +44,18 @@ export class AuthService {
   }
 
   async login(input: LoginInput): Promise<AuthResponseDto> {
-    const normalizedEmail = input.email.trim().toLowerCase();
-    const user = await this.userRepository.findByEmail(normalizedEmail);
+    const email = this.normalizeEmail(input.email);
+    const user = await this.userRepository.findByEmail(email);
 
-    if (!user) {
-      throw new UnauthorizedError('Invalid email or password');
-    }
-
-    const isPasswordValid = await verifyPassword(input.password, user.passwordHash);
-    if (!isPasswordValid) {
+    if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
       throw new UnauthorizedError('Invalid email or password');
     }
 
     return this.buildAuthResponse(user);
+  }
+
+  private normalizeEmail(email: string): string {
+    return email.trim().toLowerCase();
   }
 
   private buildAuthResponse(user: UserRecord): AuthResponseDto {

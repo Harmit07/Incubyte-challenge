@@ -19,13 +19,23 @@ export function signToken(payload: JwtUserPayload): string {
 }
 
 /**
- * Verifies a JWT and returns the decoded user payload.
+ * Verifies a JWT and validates that the expected user claims are present.
  */
 export function verifyToken(token: string): JwtUserPayload {
-  const decoded = jwt.verify(token, env.jwtSecret) as jwt.JwtPayload;
+  const decoded = jwt.verify(token, env.jwtSecret);
+  if (
+    typeof decoded !== 'object' ||
+    decoded === null ||
+    typeof decoded.userId !== 'string' ||
+    typeof decoded.email !== 'string' ||
+    (decoded.role !== 'USER' && decoded.role !== 'ADMIN')
+  ) {
+    throw new Error('Malformed token payload');
+  }
+
   return {
-    userId: String(decoded.userId),
-    email: String(decoded.email),
-    role: decoded.role as Role,
+    userId: decoded.userId,
+    email: decoded.email,
+    role: decoded.role,
   };
 }

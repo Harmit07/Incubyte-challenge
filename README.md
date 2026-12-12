@@ -103,13 +103,23 @@ See [TEST_REPORT.md](./TEST_REPORT.md) for the full test and coverage summary (7
 
 ## Application Screenshots
 
-> Place or capture final UI screenshots in `docs/screenshots/` (e.g., `login.png`, `dashboard.png`, `booking-modal.png`, `my-bookings.png`, `admin-console.png`) and link them below once captured in Chrome:
->
-> * Login Page (`docs/screenshots/login.png`)
-> * Upcoming Events Dashboard (`docs/screenshots/dashboard.png`)
-> * Booking Modal (`docs/screenshots/booking-modal.png`)
-> * My Bookings & Cancellation (`docs/screenshots/my-bookings.png`)
-> * Admin Event Console (`docs/screenshots/admin-console.png`)
+### Sign In & Registration
+| Sign In | Create Account |
+| :---: | :---: |
+| ![Sign In Page](docs/screenshots/login.png) | ![Create Account Page](docs/screenshots/register.png) |
+
+### Upcoming Events Dashboard & Ticket Booking
+| Upcoming Events Dashboard | Booking Modal |
+| :---: | :---: |
+| ![Upcoming Events Dashboard](docs/screenshots/dashboard.jpg) | ![Booking Modal](docs/screenshots/booking-modal.jpg) |
+
+### My Bookings & Cancellation
+![My Bookings Page](docs/screenshots/my-bookings.png)
+
+### Admin Event Console & Event Creation
+| Admin Event Console | Create New Event Modal |
+| :---: | :---: |
+| ![Admin Event Console](docs/screenshots/admin-console.jpg) | ![Create New Event Modal](docs/screenshots/create-event-modal.jpg) |
 
 ---
 

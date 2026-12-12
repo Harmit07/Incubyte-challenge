@@ -28,20 +28,8 @@ export class BookingService {
     eventId: string,
     tickets: number
   ): Promise<BookingWithEventRecord> {
-    const event = await this.eventRepository.findById(eventId);
-    if (!event) {
-      throw new NotFoundError('Event not found');
-    }
-
-    if (event.dateTime <= new Date()) {
-      throw new BadRequestError('Cannot book tickets for a past event');
-    }
-
-    if (tickets > event.seatsAvailable) {
-      throw new ConflictError(
-        `Only ${event.seatsAvailable} seat(s) available for this event`
-      );
-    }
+    const event = await this.requireEvent(eventId);
+    this.assertEventBookable(event, tickets);
 
     const totalPrice = roundCurrency(event.ticketPrice * tickets);
 
@@ -54,11 +42,7 @@ export class BookingService {
   }
 
   async addSeats(eventId: string, seats: number): Promise<EventRecord> {
-    const event = await this.eventRepository.findById(eventId);
-    if (!event) {
-      throw new NotFoundError('Event not found');
-    }
-
+    await this.requireEvent(eventId);
     return this.eventRepository.addSeats(eventId, seats);
   }
 
@@ -75,6 +59,39 @@ export class BookingService {
       throw new NotFoundError('Booking not found');
     }
 
+    this.assertCancellable(booking, userId);
+
+    return this.bookingRepository.cancelBookingTransaction(
+      booking.id,
+      booking.eventId,
+      booking.tickets
+    );
+  }
+
+  private async requireEvent(eventId: string): Promise<EventRecord> {
+    const event = await this.eventRepository.findById(eventId);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+    return event;
+  }
+
+  private assertEventBookable(event: EventRecord, tickets: number): void {
+    if (event.dateTime <= new Date()) {
+      throw new BadRequestError('Cannot book tickets for a past event');
+    }
+
+    if (tickets > event.seatsAvailable) {
+      throw new ConflictError(
+        `Only ${event.seatsAvailable} seat(s) available for this event`
+      );
+    }
+  }
+
+  private assertCancellable(
+    booking: BookingWithEventRecord,
+    userId: string
+  ): void {
     if (booking.userId !== userId) {
       throw new ForbiddenError('You can only cancel your own bookings');
     }
@@ -88,11 +105,5 @@ export class BookingService {
         'Cannot cancel a booking after the event has started'
       );
     }
-
-    return this.bookingRepository.cancelBookingTransaction(
-      booking.id,
-      booking.eventId,
-      booking.tickets
-    );
   }
 }

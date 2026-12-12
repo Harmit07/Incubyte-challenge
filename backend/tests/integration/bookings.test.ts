@@ -275,5 +275,46 @@ describe('Bookings & Seat Management API (Integration)', () => {
 
       expect(cancelRes.status).toBe(400);
     });
+
+    it('restores seats only once under concurrent cancellation requests', async () => {
+      const user = await createTestUserAndToken('USER');
+      const event = await seedEvent({ seatsAvailable: 10 });
+
+      const bookingRes = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${user.token}`)
+        .send({ tickets: 4 });
+
+      const [c1, c2] = await Promise.all([
+        request(app)
+          .post(`/api/bookings/${bookingRes.body.id}/cancel`)
+          .set('Authorization', `Bearer ${user.token}`),
+        request(app)
+          .post(`/api/bookings/${bookingRes.body.id}/cancel`)
+          .set('Authorization', `Bearer ${user.token}`),
+      ]);
+
+      expect([c1.status, c2.status].sort()).toEqual([200, 409]);
+
+      const refreshedEvent = await prisma.event.findUnique({
+        where: { id: event.id },
+      });
+      expect(refreshedEvent?.seatsAvailable).toBe(10);
+    });
+
+    it('returns 404 when cancelling or booking a non-existent resource', async () => {
+      const user = await createTestUserAndToken('USER');
+
+      const missingBooking = await request(app)
+        .post('/api/bookings/non-existent-id/cancel')
+        .set('Authorization', `Bearer ${user.token}`);
+      expect(missingBooking.status).toBe(404);
+
+      const missingEvent = await request(app)
+        .post('/api/events/non-existent-id/book')
+        .set('Authorization', `Bearer ${user.token}`)
+        .send({ tickets: 1 });
+      expect(missingEvent.status).toBe(404);
+    });
   });
 });

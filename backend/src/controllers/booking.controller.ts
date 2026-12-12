@@ -6,6 +6,13 @@ import {
   bookTicketsSchema,
 } from '../validators/booking.validator';
 
+function getAuthenticatedUserId(req: Request): string {
+  if (!req.user) {
+    throw new UnauthorizedError();
+  }
+  return req.user.userId;
+}
+
 export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
@@ -15,12 +22,10 @@ export class BookingController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      if (!req.user) {
-        throw new UnauthorizedError();
-      }
+      const userId = getAuthenticatedUserId(req);
       const { tickets } = bookTicketsSchema.parse(req.body);
       const booking = await this.bookingService.bookTickets(
-        req.user.userId,
+        userId,
         String(req.params.id),
         tickets
       );
@@ -53,10 +58,8 @@ export class BookingController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      if (!req.user) {
-        throw new UnauthorizedError();
-      }
-      const bookings = await this.bookingService.getUserBookings(req.user.userId);
+      const userId = getAuthenticatedUserId(req);
+      const bookings = await this.bookingService.getUserBookings(userId);
       res.status(200).json(bookings);
     } catch (err) {
       next(err);
@@ -69,11 +72,9 @@ export class BookingController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      if (!req.user) {
-        throw new UnauthorizedError();
-      }
+      const userId = getAuthenticatedUserId(req);
       const cancelled = await this.bookingService.cancelBooking(
-        req.user.userId,
+        userId,
         String(req.params.id)
       );
       res.status(200).json(cancelled);
